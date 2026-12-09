@@ -110,6 +110,8 @@ GUNLER = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"]
 
 
 def sayi(v, ondalik=0) -> str:
+    if v is None:
+        return "—"
     """Türkçe binlik ayracı ve ondalık virgül: 1.234,5"""
     return f"{v:,.{ondalik}f}".replace(",", "X").replace(".", ",").replace("X", ".")
 
