@@ -2,9 +2,9 @@
 
 Fırat Üniversitesi Bilgisayar Mühendisliği Tasarım dersi kapsamında yürütülen takım projesi. Amaç, [Rossmann Store Sales](https://www.kaggle.com/c/rossmann-store-sales) verisiyle 1.115 mağazanın günlük satışlarını tahmin etmek.
 
-Bu repo şu an beş aşamayı içeriyor: **veri hazırlama**, **keşifsel veri analizi (EDA)**, **ufka duyarlı öznitelik mühendisliği**, **mevsimsel naive temel model** ve **promosyon döngüsü düzeltmesi**. Sırada LightGBM ve Prophet var.
+Bu repo şu aşamaları içeriyor: **veri hazırlama**, **keşifsel veri analizi (EDA)**, **ufka duyarlı öznitelik mühendisliği**, **mevsimsel naive temel model**, **promosyon döngüsü düzeltmesi**, **değerlendirme altyapısı** ve **LightGBM ana modeli** (Prophet karşılaştırması ve ufuk analiziyle). Ana model LightGBM'in test RMSPE'si **0,1225**.
 
-> **English:** Team project on the Rossmann Store Sales dataset (1,115 stores, ~1M daily records). This repo covers data preparation (leak-free features, log-transformed target, MAD-based outlier flags), exploratory analysis with 10 charts, a horizon-aware feature pipeline (forecast horizon H as a single parameter, verified by an automatic leakage test), a seasonal naive baseline (test RMSPE 0.349), and a promo-cycle correction (Naive-P test RMSPE 0.146, 3 new features). LightGBM and Prophet come next.
+> **English:** Team project on the Rossmann Store Sales dataset (1,115 stores, ~1M daily records). This repo covers data preparation (leak-free features, log-transformed target, MAD-based outlier flags), exploratory analysis with 10 charts, a horizon-aware feature pipeline (forecast horizon H as a single parameter, verified by an automatic leakage test), a seasonal naive baseline (test RMSPE 0.349), a promo-cycle correction (Naive-P test RMSPE 0.146, 3 new features), a rolling-origin evaluation with Diebold–Mariano tests, and the main LightGBM model (test RMSPE 0.1225; 12-week horizon 0.119; Prophet on a 60-store sample 0.146).
 
 <p align="center">
   <img src="gorseller/eda/03_promosyon_etkisi.png" width="720" alt="Promosyonun haftanın gününe göre satışa etkisi">
@@ -55,6 +55,28 @@ Bu repo şu an beş aşamayı içeriyor: **veri hazırlama**, **keşifsel veri a
 - Alt grup kırılımları (mağaza tipi, promosyon, resmî ve okul tatilleri, haftanın günü, 6 haftalık test ufku) ve en kötü 10 mağaza analizi.
 - Sonuçlar: [`hafta7_ozet.md`](raporlar/hafta7_ozet.md), [`hafta7_sonuclar.json`](raporlar/hafta7_sonuclar.json), 17–18 numaralı grafikler.
 
+**7. LightGBM ana modeli** · [`07_lightgbm_modeli.py`](src/07_lightgbm_modeli.py)
+
+- Tek (küresel) LightGBM modeli, 28 öznitelik, hedef `log(1 + Sales)`; mağaza kapalıyken tahmin 0.
+- `ablasyon`: 17, 25 ve 28 öznitelikli sürümler sabit ayar ve tohumla K1–K3'te karşılaştırılır.
+- `ara` / `secim`: 7 ayarlık rastgele arama; seçim yalnızca K1–K3 ortalama RMSPE'sine göre, test kullanılmaz.
+- `nihai`: seçilen ayarla 21 kayan kökenli pencerenin her birinde model yalnızca kökene kadarki veriyle yeniden eğitilir.
+- `ufuk`: H = 7, 28, 42 ve 84 için 08.05.2015 kökenli ufuk analizi.
+- Her adım yarım kalırsa tekrar çalıştırıldığında kaldığı yerden devam eder (`data/lgbm/`).
+
+**8. Hafta 8 değerlendirmesi** · [`08_hafta8_degerlendirme.py`](src/08_hafta8_degerlendirme.py)
+
+- LightGBM tahminleri tahmin doğrulayıcıdan geçirilir; Naive ve Naive-P ile aynı 21 pencerede karşılaştırılır.
+- Diebold–Mariano testleri (pencere düzeyi 21 ve K1–K3 hariç 18 pencere, günlük test), mağaza tipi / promosyon / haftalık kırılımlar, ufuk analizi ve öznitelik önemi.
+- Sonuçlar: [`hafta8_sonuclar.json`](raporlar/hafta8_sonuclar.json).
+
+**9. Prophet karşılaştırması** · [`09_prophet_ornek.py`](src/09_prophet_ornek.py)
+
+- 60 mağazalık tabakalı örnek (a: 30, b: 6, c: 8, d: 16), mağaza başına ayrı model; Promo ve SchoolHoliday dış değişken, resmî tatiller olay.
+- Sonuçlar: [`hafta8_prophet.json`](raporlar/hafta8_prophet.json).
+
+**10. Hafta 8 grafikleri** · [`10_hafta8_grafikler.py`](src/10_hafta8_grafikler.py) — 19–21 numaralı grafikler.
+
 Ortak tarih bölmeleri ve hata ölçütleri [`ortak.py`](src/ortak.py) dosyasındadır.
 
 ## Öne çıkan bulgular
@@ -67,6 +89,9 @@ Aşağıdaki karşılaştırmalar betimleyicidir, nedensellik iddiası taşımaz
 - **Hedef dağılımı:** log dönüşümü çarpıklığı 1,59'dan −0,11'e indiriyor; modelde log hedef kullanılmasının gerekçesi bu.
 - **Veri boşluğu:** 2014'ün ikinci yarısında yaklaşık altı ay boyunca 180 mağazanın kaydı yok. Bu dönemde gecikmeli öznitelikler eksik kalıyor.
 - **Temel model:** mevsimsel naive yöntemin test RMSPE'si 0,349. Ana modelin %30 iyileşme hedefi için test RMSPE'si 0,2446 (0,3494 × 0,70 = 0,24460).
+- **LightGBM:** test RMSPE'si 0,1225 (standart naive 0,3494, Naive-P 0,1465); standart naive'e göre %64,9 iyileşme, Diebold–Mariano p = 0,005. 21 kayan kökenli pencerenin 21'inde naive'den, 17'sinde Naive-P'den daha iyi.
+- **Ufuk:** LightGBM hatası 1 haftada 0,106, 12 haftada 0,119 (köken 08.05.2015).
+- **Prophet:** 60 mağazalık örnekte 0,146; aynı mağazalarda LightGBM 0,115.
 - **Promosyon döngüsü:** promosyonlar zincir genelinde ve iki haftalık döngüyle uygulanıyor. Naive yöntem, promosyon durumu son haftayla aynı olan günlerde 0,148, farklı olan günlerde 0,513 RMSPE veriyor. Naive-P bu uyumsuzluğu tamamen gidererek test RMSPE'sini 0,146'ya düşürüyor.
 
 | | |
@@ -74,6 +99,7 @@ Aşağıdaki karşılaştırmalar betimleyicidir, nedensellik iddiası taşımaz
 | <img src="gorseller/eda/01_aylik_ortalama_satis.png" alt="Aylık ortalama satış"> | <img src="gorseller/eda/05_yillik_mevsimsellik.png" alt="Yıllık mevsimsellik"> |
 | <img src="gorseller/eda/02_haftanin_gunu.png" alt="Haftanın gününe göre satış"> | <img src="gorseller/eda/09_satis_dagilimi.png" alt="Satış dağılımı"> |
 | <img src="gorseller/model/11_bolme_semasi.png" alt="Kronolojik bölme şeması"> | <img src="gorseller/model/15_naive_p_karsilastirma.png" alt="Standart naive ve Naive-P karşılaştırması"> |
+| <img src="gorseller/model/19_lightgbm_kayan_kokenli.png" alt="LightGBM kayan kökenli RMSPE"> | <img src="gorseller/model/21_ufuk_hata_egrisi.png" alt="Ufuk–hata eğrisi"> |
 
 ## Proje yapısı
 
@@ -86,11 +112,15 @@ PricePrediction/
 │   ├── 04_temel_model.py
 │   ├── 05_promosyon_duzeltmesi.py
 │   ├── 06_degerlendirme_altyapisi.py
+│   ├── 07_lightgbm_modeli.py
+│   ├── 08_hafta8_degerlendirme.py
+│   ├── 09_prophet_ornek.py
+│   ├── 10_hafta8_grafikler.py
 │   ├── ortak.py                  # tarih bölmeleri, hata ölçütleri, grafik stili
 │   └── kontrol_oznitelikler.py   # bağımsız kontrol
 ├── gorseller/
 │   ├── eda/                      # 01–10: keşifsel analiz grafikleri
-│   └── model/                    # 11–18: bölme şeması, temel model, promosyon düzeltmesi ve değerlendirme grafikleri
+│   └── model/                    # 11–21: bölme şeması, temel model, promosyon düzeltmesi, değerlendirme ve LightGBM grafikleri
 ├── raporlar/                     # kodların ürettiği bulgu ve sonuç özetleri
 ├── data/                         # Kaggle verisi (repoya girmez)
 ├── requirements.txt
@@ -110,6 +140,14 @@ python src/04_temel_model.py --girdi-dir data/islenmis --cikti-dir model_ciktila
 python src/05_promosyon_duzeltmesi.py --girdi-dir data/islenmis --cikti-dir data/oznitelikler_v2
 python src/06_degerlendirme_altyapisi.py --girdi-dir data/islenmis --cikti-dir data/tahminler
 python src/06_degerlendirme_altyapisi.py --girdi-dir data/islenmis --dogrula data/tahminler/naive_tahminleri.parquet
+python src/07_lightgbm_modeli.py ablasyon             # 17/25/28 öznitelik karşılaştırması
+python src/07_lightgbm_modeli.py ara --kok ana        # rastgele arama (K1–K3)
+python src/07_lightgbm_modeli.py secim --kok ana
+python src/07_lightgbm_modeli.py nihai                # 21 pencere + test
+python src/07_lightgbm_modeli.py ufuk                 # H = 7, 28, 42, 84
+python src/08_hafta8_degerlendirme.py
+python src/09_prophet_ornek.py
+python src/10_hafta8_grafikler.py
 python src/kontrol_oznitelikler.py                     # 03 bağımsız kontrolü
 python src/kontrol_oznitelikler.py --promo-kontrol     # 05 promo öznitelikleri kontrolü
 ```

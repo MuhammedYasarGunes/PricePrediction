@@ -101,7 +101,7 @@ Bant genişliği duyarlılık analizi:
 | Devlet Tatili | Standart Naive RMSPE | Naive-P RMSPE |
 |---|---|---|
 | Tatil Yok (0) | 0,349 | 0,146 |
-| Resmî Tatil (any) | nan | nan |
+| Resmî Tatil (any) | — | — |
 
 ### Okul tatiline göre
 
