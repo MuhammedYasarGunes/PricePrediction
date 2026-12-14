@@ -127,6 +127,17 @@ PricePrediction/
 └── README.md
 ```
 
+## Arayüz
+
+Sonuçları etkileşimli gezmek için Streamlit panosu: **Genel Bakış**, **Mağaza Tahmini** (mağaza seç, gerçek ile Naive / Naive-P / LightGBM tahminini karşılaştır, tek gün tahmini), **Model Analizi**, **Veri Keşfi**, **Yöntem**.
+
+```bash
+pip install -r requirements.txt
+streamlit run arayuz/uygulama.py
+```
+
+`data/` klasöründe Kaggle verisi ve 01–06 çıktıları olmalıdır. Mağaza Tahmini sayfasındaki LightGBM eğrisi, 28 öznitelikle ilk açılışta bir kez eğitilen (~30 sn) ve `data/lgbm_demo/` altında saklanan gösterim modelinden gelir; sonuç sayfaları `raporlar/*.json` dosyalarını okur.
+
 ## Çalıştırma
 
 [Kaggle](https://www.kaggle.com/c/rossmann-store-sales/data) sayfasından `train.csv` ve `store.csv` dosyalarını indirip `data/` klasörüne koy:
