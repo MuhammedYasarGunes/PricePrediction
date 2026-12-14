@@ -5,3 +5,5 @@ pyarrow
 scipy
 lightgbm
 prophet
+streamlit
+plotly
